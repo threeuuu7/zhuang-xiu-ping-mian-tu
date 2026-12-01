@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>装修设计平面图 · 房间布置</title>
+    <style>
+      :root {
+        --bg: #f4f2ee;
+        --surface: #ffffff;
+        --surface-2: #eceae4;
+        --ink: #23211d;
+        --ink-2: #5c574e;
+        --line: #d8d3c8;
+        --accent: #b4552d;
+        --accent-ink: #ffffff;
+        --accent-soft: #f6e3d8;
+        --danger: #c62f2f;
+        --ok: #2e7d4f;
+        --room-bg: #fdfcf9;
+        --room-wall: #3a372f;
+        --grid-line: rgba(90, 82, 66, 0.14);
+        --shadow: 0 1px 3px rgba(35, 33, 29, 0.12), 0 4px 14px rgba(35, 33, 29, 0.06);
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171512;
+          --surface: #232019;
+          --surface-2: #2c2820;
+          --ink: #efe9dd;
+          --ink-2: #b3ab9c;
+          --line: #403b31;
+          --accent: #d97a4a;
+          --accent-ink: #1c130c;
+          --accent-soft: #3d2a1e;
+          --danger: #ff7a6b;
+          --ok: #6fce97;
+          --room-bg: #211e18;
+          --room-wall: #cfc7b4;
+          --grid-line: rgba(220, 208, 180, 0.12);
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 0.35rem 0.7rem;
+      }
+      button:active { transform: translateY(1px); }
+      input[type="text"], input[type="number"], select {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 0.35rem 0.55rem;
+        width: 100%;
+      }
+      input:focus-visible, button:focus-visible, select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 14px 14px 40px; }
+      h1 { font-size: 1.35rem; margin: 2px 0 2px; letter-spacing: 0.01em; }
+      .sub { color: var(--ink-2); font-size: 0.88rem; margin: 0 0 14px; }
+
+      .layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+      @media (min-width: 920px) {
+        .layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+        .side { position: sticky; top: 14px; }
+      }
+      .side { display: grid; gap: 14px; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+      }
+      .card h2 { font-size: 1rem; margin: 0 0 10px; }
+      .card h2 .hint { font-size: 0.8rem; color: var(--ink-2); font-weight: 400; margin-left: 6px; }
+
+      /* ---------- room settings ---------- */
+      .room-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+      .field { display: grid; gap: 3px; }
+      .field label { font-size: 0.8rem; color: var(--ink-2); }
+      .field .num { width: 6.2rem; }
+      .area-badge {
+        font-variant-numeric: tabular-nums;
+        background: var(--accent-soft);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.9rem;
+      }
+      .area-badge b { font-size: 1.05rem; }
+      .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .presets button { font-size: 0.85rem; padding: 0.3rem 0.6rem; border-radius: 999px; background: var(--surface-2); }
+      .presets button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+      /* ---------- canvas ---------- */
+      .canvas-card { padding: 12px; }
+      .canvas-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+      .canvas-tools .spacer { flex: 1; }
+      .canvas-tools .tip { font-size: 0.82rem; color: var(--ink-2); }
+      .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+      .btn-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+      .stage {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 6px;
+        background: var(--surface-2);
+        padding: 10px;
+      }
+      .room {
+        position: relative;
+        margin: 0 auto;
+        background: var(--room-bg);
+        border: 3px solid var(--room-wall);
+        box-shadow: inset 0 0 0 1px var(--grid-line);
+        touch-action: none;
+      }
+      .dim {
+        position: absolute;
+        font-size: 11px;
+        color: var(--ink-2);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .dim-top { top: -3px; left: 50%; transform: translate(-50%, -100%); padding-bottom: 4px; }
+      .dim-left { left: -3px; top: 50%; transform: translate(-100%, -50%) rotate(-90deg); transform-origin: center; padding-bottom: 4px; }
+      .stage.has-room { padding-top: 22px; padding-left: 22px; }
+
+      .item {
+        position: absolute;
+        border-radius: 4px;
+        border: 1.5px solid rgba(35, 33, 29, 0.45);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        overflow: hidden;
+        padding: 1px;
+        line-height: 1.15;
+      }
+      @media (prefers-color-scheme: dark) {
+        .item { border-color: rgba(0, 0, 0, 0.6); color: #1d1a15; }
+      }
+      .item .nm { font-size: 11px; font-weight: 600; pointer-events: none; }
+      .item .dm { font-size: 9.5px; opacity: 0.75; pointer-events: none; font-variant-numeric: tabular-nums; }
+      .item.tiny .dm { display: none; }
+      .item.micro .nm { font-size: 9px; }
+      .item.micro .dm { display: none; }
+      .item.selected { outline: 2.5px solid var(--accent); outline-offset: 1px; z-index: 5; cursor: grabbing; }
+      .item.overlap { outline: 2.5px solid var(--danger); outline-offset: 1px; }
+      .item.selected.overlap { outline-color: var(--danger); box-shadow: 0 0 0 4px var(--accent-soft); }
+      .item.rug { border-style: dashed; }
+      .item.plant { border-radius: 50%; }
+
+      .empty-note {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--ink-2); font-size: 0.9rem; text-align: center; padding: 20px;
+        pointer-events: none;
+      }
+
+      /* ---------- furniture library ---------- */
+      .lib-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .lib-grid button {
+        display: grid; gap: 1px; justify-items: center;
+        padding: 0.45rem 0.2rem; font-size: 0.85rem; line-height: 1.25;
+      }
+      .lib-grid button .sz { font-size: 0.72rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+      .lib-grid button .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.25); }
+      .custom-row { display: grid; grid-template-columns: 1fr 4.4rem 4.4rem auto; gap: 6px; margin-top: 10px; align-items: end; }
+      .custom-row .field label { font-size: 0.75rem; }
+
+      /* ---------- editor ---------- */
+      .editor-empty { color: var(--ink-2); font-size: 0.9rem; }
+      .ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .ed-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+      .nudge { margin-top: 12px; }
+      .nudge .lbl { font-size: 0.8rem; color: var(--ink-2); margin-bottom: 6px; }
+      .nudge-pad {
+        display: grid;
+        grid-template-columns: repeat(3, 3rem);
+        grid-template-rows: repeat(3, 2.6rem);
+        gap: 5px;
+        justify-content: center;
+      }
+      .nudge-pad button { font-size: 1.05rem; padding: 0; }
+      .nudge-pad .up { grid-column: 2; grid-row: 1; }
+      .nudge-pad .left { grid-column: 1; grid-row: 2; }
+      .nudge-pad .down { grid-column: 2; grid-row: 3; }
+      .nudge-pad .right { grid-column: 3; grid-row: 2; }
+      .overlap-warn { color: var(--danger); font-size: 0.85rem; margin-top: 8px; display: none; }
+      .overlap-warn.show { display: block; }
+
+      /* ---------- plans ---------- */
+      .plan-save { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+      .plan-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+      .plan-list li {
+        display: flex; align-items: center; gap: 8px;
+        border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 6px 12px;
+      }
+      .plan-list .pn { flex: 1; min-width: 0; }
+      .plan-list .pn b { display: block; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .plan-list .pn span { font-size: 0.76rem; color: var(--ink-2); }
+      .plan-list button { padding: 0.25rem 0.55rem; font-size: 0.85rem; }
+      .plans-empty { color: var(--ink-2); font-size: 0.88rem; margin-top: 10px; }
+      .save-note { font-size: 0.8rem; color: var(--ink-2); margin-top: 10px; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg);
+        padding: 0.55rem 1rem; border-radius: 999px; font-size: 0.9rem;
+        opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+        z-index: 50; max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>房间布置平面图</h1>
+      <p class="sub">先定房间大小，再从家具库往里加家具，按住拖动就能换位置，看看怎么摆最合适。</p>
+
+      <div class="layout">
+        <div class="main-col">
+          <section class="card" aria-label="房间设置">
+            <h2>房间大小</h2>
+            <div class="room-row">
+              <div class="field">
+                <label for="roomW">宽（米）</label>
+                <input class="num" type="number" id="roomW" min="1" max="20" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="roomL">长（米）</label>
+                <input class="num" type="number" id="roomL" min="1" max="20" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="area-badge">面积 <b id="areaOut">—</b> ㎡</div>
+            </div>
+            <div class="presets" id="presets" role="group" aria-label="常用房间预设"></div>
+          </section>
+
+          <section class="card canvas-card" style="margin-top:14px" aria-label="平面图">
+            <div class="canvas-tools">
+              <span class="tip">按住家具拖动 · 拖动时自动对齐 5 厘米网格</span>
+              <span class="spacer"></span>
+              <button type="button" id="clearBtn" class="btn-danger">清空家具</button>
+            </div>
+            <div class="stage has-room" id="stage">
+              <div class="room" id="room">
+                <div class="dim dim-top" id="dimTop"></div>
+                <div class="dim dim-left" id="dimLeft"></div>
+                <div class="empty-note" id="emptyNote">房间还是空的<br />从右边（手机上在下方）的家具库点一件加进来</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="side">
+          <section class="card" aria-label="家具库">
+            <h2>家具库 <span class="hint">点一下就放进房间</span></h2>
+            <div class="lib-grid" id="libGrid"></div>
+            <div class="custom-row">
+              <div class="field">
+                <label for="cuName">自定义名称</label>
+                <input type="text" id="cuName" placeholder="如：婴儿床" maxlength="10" />
+              </div>
+              <div class="field">
+                <label for="cuW">宽（米）</label>
+                <input type="number" id="cuW" min="0.1" max="10" step="0.1" value="1.0" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="cuL">长（米）</label>
+                <input type="number" id="cuL" min="0.1" max="10" step="0.1" value="0.6" inputmode="decimal" />
+              </div>
+              <button type="button" id="cuAdd" class="btn-accent">添加</button>
+            </div>
+          </section>
+
+          <section class="card" aria-label="家具编辑">
+            <h2>调整选中的家具</h2>
+            <div id="editorBody">
+              <p class="editor-empty">点一下平面图里的家具，这里就能改它的名字、大小，或者旋转、复制、删除。拖不准的时候，还可以用下面的方向键一小步一小步挪。</p>
+            </div>
+          </section>
+
+          <section class="card" aria-label="保存的方案">
+            <h2>我的方案</h2>
+            <div class="plan-save">
+              <input type="text" id="planName" placeholder="给这个摆法起个名，如：客厅方案一" maxlength="20" />
+              <button type="button" id="planSave" class="btn-accent">保存方案</button>
+            </div>
+            <ul class="plan-list" id="planList"></ul>
+            <p class="plans-empty" id="plansEmpty">还没有保存过方案。摆好后起个名保存，可以存好几个对比着看。</p>
+            <p class="save-note">方案保存在这台手机的浏览器里，关掉页面下次打开还在；换手机或换浏览器打开是看不到的，想给对方看摆好的样子，截图发过去最方便。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- 家具库（标准尺寸，单位：米） ---------- */
+        var LIBRARY = [
+          { name: "双人床",   w: 1.8, l: 2.0,  color: "#a8c3e0" },
+          { name: "单人床",   w: 1.2, l: 2.0,  color: "#bcd2ea" },
+          { name: "床头柜",   w: 0.5, l: 0.4,  color: "#d9c39a" },
+          { name: "衣柜",     w: 1.8, l: 0.6,  color: "#c9b18c" },
+          { name: "三人沙发", w: 2.2, l: 0.9,  color: "#a9c6a4" },
+          { name: "双人沙发", w: 1.6, l: 0.9,  color: "#bcd2b6" },
+          { name: "茶几",     w: 1.2, l: 0.6,  color: "#e0cfa8" },
+          { name: "电视柜",   w: 1.8, l: 0.45, color: "#b9a888" },
+          { name: "四人餐桌", w: 1.4, l: 0.8,  color: "#dcb98a" },
+          { name: "书桌",     w: 1.2, l: 0.6,  color: "#d3bd96" },
+          { name: "书柜",     w: 1.0, l: 0.35, color: "#bfae94" },
+          { name: "冰箱",     w: 0.7, l: 0.7,  color: "#c8ccd2" },
+          { name: "地毯",     w: 2.0, l: 1.4,  color: "#e6d3c3", kind: "rug" },
+          { name: "绿植",     w: 0.4, l: 0.4,  color: "#8fbf7f", kind: "plant" },
+          { name: "门",       w: 0.9, l: 0.12, color: "#efe9dc", kind: "door" },
+          { name: "窗",       w: 1.5, l: 0.12, color: "#cfe6f2", kind: "door" }
+        ];
+        var PRESETS = [
+          { name: "客厅",   w: 4.2, l: 3.6 },
+          { name: "主卧",   w: 3.6, l: 3.3 },
+          { name: "次卧",   w: 3.3, l: 3.0 },
+          { name: "餐厅",   w: 3.3, l: 3.0 },
+          { name: "书房",   w: 3.0, l: 2.7 },
+          { name: "厨房",   w: 3.0, l: 2.4 },
+          { name: "卫生间", w: 2.4, l: 1.8 }
+        ];
+
+        var LS_PLANS = "floorplan-share-plans-v1";
+        var LS_CURRENT = "floorplan-share-current-v1";
+        var SNAP = 0.05;   // 5 厘米吸附
+        var NUDGE = 0.1;   // 方向键步长 0.1 米
+
+        /* ---------- 状态 ---------- */
+        var state = {
+          room: { w: 4.2, l: 3.6 },
+          items: [],
+          selectedId: null
+        };
+        var uid = 1;
+        function nextId() { return "it" + (uid++) + "_" + Date.now().toString(36); }
+
+        var $ = function (id) { return document.getElementById(id); };
+        var roomEl = $("room"), stageEl = $("stage");
+
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function snap(v) { return Math.round(v / SNAP) * SNAP; }
+        function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+
+        function effW(it) { return it.rot ? it.l : it.w; }
+        function effL(it) { return it.rot ? it.w : it.l; }
+
+        function findItem(id) {
+          for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i];
+          return null;
+        }
+
+        /* 两个家具是否重叠（地毯允许被压在下面，不算重叠） */
+        function overlaps(a, b) {
+          if (a.kind === "rug" || b.kind === "rug") return false;
+          var aw = effW(a), al = effL(a), bw = effW(b), bl = effL(b);
+          return a.x < b.x + bw - 0.001 && a.x + aw > b.x + 0.001 &&
+                 a.y < b.y + bl - 0.001 && a.y + al > b.y + 0.001;
+        }
+        function overlapIds() {
+          var bad = {};
+          for (var i = 0; i < state.items.length; i++) {
+            for (var j = i + 1; j < state.items.length; j++) {
+              if (overlaps(state.items[i], state.items[j])) {
+                bad[state.items[i].id] = true;
+                bad[state.items[j].id] = true;
+              }
+            }
+          }
+          return bad;
+        }
+
+        /* ---------- 持久化（本机浏览器） ---------- */
+        function persistCurrent() {
+          try {
+            localStorage.setItem(LS_CURRENT, JSON.stringify({
+              room: state.room, items: state.items
+            }));
+          } catch (e) { /* 隐私模式等情况下静默跳过 */ }
+        }
+        function loadPlans() {
+          try {
+            var raw = localStorage.getItem(LS_PLANS);
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) { return []; }
+        }
+        function savePlans(arr) {
+          try { localStorage.setItem(LS_PLANS, JSON.stringify(arr)); } catch (e) {}
+        }
+        function restoreCurrent() {
+          try {
+            var raw = localStorage.getItem(LS_CURRENT);
+            if (!raw) return false;
+            var d = JSON.parse(raw);
+            if (d && d.room && isFinite(d.room.w) && isFinite(d.room.l) && Array.isArray(d.items)) {
+              state.room = { w: clamp(d.room.w, 1, 20), l: clamp(d.room.l, 1, 20) };
+              state.items = d.items.filter(function (it) {
+                return it && isFinite(it.x) && isFinite(it.y) && isFinite(it.w) && isFinite(it.l) && it.name;
+              });
+              return true;
+            }
+          } catch (e) {}
+          return false;
+        }
+
+        /* ---------- 渲染 ---------- */
+        function scale() { return roomEl.clientWidth / state.room.w; }
+
+        function render() {
+          /* 房间尺寸：宽度撑满舞台，长按比例 */
+          var stageW = stageEl.clientWidth - 20 /* padding */ - 22 /* 左侧尺寸标注 */;
+          var wPx = Math.max(180, stageW);
+          var hPx = wPx * state.room.l / state.room.w;
+          var maxH = Math.round(window.innerHeight * 0.78);
+          if (hPx > maxH) { hPx = maxH; wPx = hPx * state.room.w / state.room.l; }
+          roomEl.style.width = wPx + "px";
+          roomEl.style.height = hPx + "px";
+          var s = scale();
+          roomEl.style.backgroundImage =
+            "linear-gradient(to right, var(--grid-line) 1px, transparent 1px)," +
+            "linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)";
+          roomEl.style.backgroundSize = (0.5 * s) + "px " + (0.5 * s) + "px";
+
+          $("dimTop").textContent = fmt(state.room.w) + " 米";
+          $("dimLeft").textContent = fmt(state.room.l) + " 米";
+          $("areaOut").textContent = fmt(state.room.w * state.room.l);
+          if (document.activeElement !== $("roomW")) $("roomW").value = fmt(state.room.w);
+          if (document.activeElement !== $("roomL")) $("roomL").value = fmt(state.room.l);
+
+          var bad = overlapIds();
+          var frag = document.createDocumentFragment();
+          /* 地毯先画（在最底层） */
+          var ordered = state.items.slice().sort(function (a, b) {
+            return (a.kind === "rug" ? 0 : 1) - (b.kind === "rug" ? 0 : 1);
+          });
+          ordered.forEach(function (it) {
+            var el = document.createElement("div");
+            el.className = "item" +
+              (it.kind === "rug" ? " rug" : "") +
+              (it.kind === "plant" ? " plant" : "") +
+              (it.id === state.selectedId ? " selected" : "") +
+              (bad[it.id] ? " overlap" : "");
+            var wpx = effW(it) * s, hpx = effL(it) * s;
+            if (wpx < 52 || hpx < 30) el.className += " tiny";
+            if (wpx < 34 || hpx < 20) el.className += " micro";
+            el.style.left = (it.x * s) + "px";
+            el.style.top = (it.y * s) + "px";
+            el.style.width = wpx + "px";
+            el.style.height = hpx + "px";
+            el.style.background = it.color || "#ddd";
+            el.dataset.id = it.id;
+            var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.name;
+            var dm = document.createElement("span"); dm.className = "dm";
+            dm.textContent = fmt(effW(it)) + "×" + fmt(effL(it));
+            el.appendChild(nm); el.appendChild(dm);
+            frag.appendChild(el);
+          });
+          /* 清掉旧家具节点（保留尺寸标注和空提示） */
+          Array.prototype.slice.call(roomEl.querySelectorAll(".item")).forEach(function (n) { n.remove(); });
+          roomEl.appendChild(frag);
+          $("emptyNote").style.display = state.items.length ? "none" : "flex";
+
+          renderEditor(bad);
+          markPreset();
+        }
+
+        function markPreset() {
+          Array.prototype.forEach.call($("presets").children, function (btn) {
+            var w = parseFloat(btn.dataset.w), l = parseFloat(btn.dataset.l);
+            btn.classList.toggle("on", Math.abs(w - state.room.w) < 0.001 && Math.abs(l - state.room.l) < 0.001);
+          });
+        }
+
+        /* ---------- 编辑器 ---------- */
+        function renderEditor(bad) {
+          var body = $("editorBody");
+          var it = findItem(state.selectedId);
+          if (!it) {
+            body.innerHTML = "";
+            var p = document.createElement("p");
+            p.className = "editor-empty";
+            p.textContent = "点一下平面图里的家具，这里就能改它的名字、大小，或者旋转、复制、删除。拖不准的时候，还可以用下面的方向键一小步一小步挪。";
+            body.appendChild(p);
+            return;
+          }
+          body.innerHTML =
+            '<div class="ed-grid">' +
+              '<div class="field" style="grid-column:1/-1"><label for="edName">名称</label>' +
+                '<input type="text" id="edName" maxlength="12" value=""></div>' +
+              '<div class="field"><label for="edW">宽（米）</label>' +
+                '<input type="number" id="edW" min="0.1" max="15" step="0.05" inputmode="decimal"></div>' +
+              '<div class="field"><label for="edL">长（米）</label>' +
+                '<input type="number" id="edL" min="0.1" max="15" step="0.05" inputmode="decimal"></div>' +
+            '</div>' +
+            '<div class="ed-actions">' +
+              '<button type="button" id="edRot">旋转 90°</button>' +
+              '<button type="button" id="edCopy">复制一件</button>' +
+              '<button type="button" id="edDel" class="btn-danger">删除</button>' +
+            '</div>' +
+            '<p class="overlap-warn" id="edWarn">这件家具和别的家具重叠了（平面图上是红框），挪开一点就好。</p>' +
+            '<div class="nudge"><div class="lbl">方向键微调 · 每点一下挪 0.1 米</div>' +
+              '<div class="nudge-pad">' +
+                '<button type="button" class="up" data-nx="0" data-ny="-1" aria-label="上移">↑</button>' +
+                '<button type="button" class="left" data-nx="-1" data-ny="0" aria-label="左移">←</button>' +
+                '<button type="button" class="down" data-nx="0" data-ny="1" aria-label="下移">↓</button>' +
+                '<button type="button" class="right" data-nx="1" data-ny="0" aria-label="右移">→</button>' +
+              '</div></div>';
+
+          var nameIn = $("edName"), wIn = $("edW"), lIn = $("edL");
+          nameIn.value = it.name;
+          wIn.value = fmt(it.rot ? it.l : it.w);
+          lIn.value = fmt(it.rot ? it.w : it.l);
+          $("edWarn").classList.toggle("show", !!bad[it.id]);
+
+          nameIn.addEventListener("input", function () {
+            it.name = nameIn.value || "家具";
+            renderItemsOnly();
+            persistCurrent();
+          });
+          function applySize() {
+            var nw = clamp(parseFloat(wIn.value) || it.w, 0.1, 15);
+            var nl = clamp(parseFloat(lIn.value) || it.l, 0.1, 15);
+            if (it.rot) { it.w = nl; it.l = nw; } else { it.w = nw; it.l = nl; }
+            clampItem(it);
+            render(); persistCurrent();
+          }
+          wIn.addEventListener("change", applySize);
+          lIn.addEventListener("change", applySize);
+
+          $("edRot").addEventListener("click", function () {
+            it.rot = !it.rot;
+            clampItem(it);
+            render(); persistCurrent();
+          });
+          $("edCopy").addEventListener("click", function () {
+            var c = JSON.parse(JSON.stringify(it));
+            c.id = nextId();
+            c.x = snap(it.x + 0.3); c.y = snap(it.y + 0.3);
+            clampItem(c);
+            state.items.push(c);
+            state.selectedId = c.id;
+            render(); persistCurrent();
+            toast("已复制一件");
+          });
+          $("edDel").addEventListener("click", function () {
+            state.items = state.items.filter(function (x) { return x.id !== it.id; });
+            state.selectedId = null;
+            render(); persistCurrent();
+          });
+          Array.prototype.forEach.call(body.querySelectorAll("[data-nx]"), function (btn) {
+            btn.addEventListener("click", function () {
+              it.x = snap(it.x + NUDGE * parseFloat(btn.dataset.nx));
+              it.y = snap(it.y + NUDGE * parseFloat(btn.dataset.ny));
+              clampItem(it);
+              render(); persistCurrent();
+            });
+          });
+        }
+
+        /* 只重画家具（改名时用，避免输入框失焦） */
+        function renderItemsOnly() {
+          var sel = findItem(state.selectedId);
+          var name = sel ? sel.name : null;
+          var keepFocus = document.activeElement && document.activeElement.id;
+          render();
+          if (keepFocus === "edName" && name !== null) {
+            var el = $("edName");
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+          }
+        }
+
+        function clampItem(it) {
+          it.x = clamp(it.x, 0, Math.max(0, state.room.w - effW(it)));
+          it.y = clamp(it.y, 0, Math.max(0, state.room.l - effL(it)));
+        }
+
+        /* ---------- 添加家具 ---------- */
+        function addItem(def) {
+          var it = {
+            id: nextId(),
+            name: def.name,
+            w: def.w, l: def.l,
+            color: def.color || "#d8cfc0",
+            kind: def.kind || "",
+            rot: false, x: 0, y: 0
+          };
+          /* 找一个不太重叠的落点：从左上角按网格扫描 */
+          var placed = false;
+          outer:
+          for (var gy = 0; gy <= state.room.l - effL(it); gy += 0.25) {
+            for (var gx = 0; gx <= state.room.w - effW(it); gx += 0.25) {
+              it.x = snap(gx); it.y = snap(gy);
+              var hit = false;
+              for (var i = 0; i < state.items.length; i++) {
+                if (overlaps(it, state.items[i])) { hit = true; break; }
+              }
+              if (!hit) { placed = true; break outer; }
+            }
+          }
+          if (!placed) { it.x = 0.2; it.y = 0.2; clampItem(it); }
+          state.items.push(it);
+          state.selectedId = it.id;
+          render(); persistCurrent();
+        }
+
+        /* ---------- 拖动（Pointer Events，兼容手机触摸） ---------- */
+        var drag = null;
+        roomEl.addEventListener("pointerdown", function (e) {
+          var t = e.target.closest ? e.target.closest(".item") : null;
+          if (!t) { state.selectedId = null; render(); return; }
+          var it = findItem(t.dataset.id);
+          if (!it) return;
+          state.selectedId = it.id;
+          var rect = roomEl.getBoundingClientRect();
+          var s = rect.width / state.room.w;
+          drag = {
+            id: it.id,
+            dx: (e.clientX - rect.left) / s - it.x,
+            dy: (e.clientY - rect.top) / s - it.y,
+            moved: false
+          };
+          try { roomEl.setPointerCapture(e.pointerId); } catch (err) {}
+          render();
+          e.preventDefault();
+        });
+        roomEl.addEventListener("pointermove", function (e) {
+          if (!drag) return;
+          var it = findItem(drag.id);
+          if (!it) return;
+          var rect = roomEl.getBoundingClientRect();
+          var s = rect.width / state.room.w;
+          it.x = snap((e.clientX - rect.left) / s - drag.dx);
+          it.y = snap((e.clientY - rect.top) / s - drag.dy);
+          clampItem(it);
+          drag.moved = true;
+          render();
+          e.preventDefault();
+        });
+        function endDrag() {
+          if (drag) { drag = null; persistCurrent(); }
+        }
+        roomEl.addEventListener("pointerup", endDrag);
+        roomEl.addEventListener("pointercancel", endDrag);
+
+        /* ---------- 房间设置 ---------- */
+        function setRoom(w, l) {
+          state.room.w = clamp(Math.round((w || 1) * 10) / 10, 1, 20);
+          state.room.l = clamp(Math.round((l || 1) * 10) / 10, 1, 20);
+          state.items.forEach(clampItem);
+          render(); persistCurrent();
+        }
+        $("roomW").addEventListener("change", function () { setRoom(parseFloat(this.value), state.room.l); });
+        $("roomL").addEventListener("change", function () { setRoom(state.room.w, parseFloat(this.value)); });
+
+        PRESETS.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = p.name + " " + fmt(p.w) + "×" + fmt(p.l);
+          b.dataset.w = p.w; b.dataset.l = p.l;
+          b.addEventListener("click", function () { setRoom(p.w, p.l); });
+          $("presets").appendChild(b);
+        });
+
+        $("clearBtn").addEventListener("click", function () {
+          if (!state.items.length) return;
+          state.items = [];
+          state.selectedId = null;
+          render(); persistCurrent();
+          toast("已清空家具");
+        });
+
+        /* ---------- 家具库 UI ---------- */
+        LIBRARY.forEach(function (def) {
+          var b = document.createElement("button");
+          b.type = "button";
+          var sw = document.createElement("span"); sw.className = "sw"; sw.style.background = def.color;
+          var nm = document.createElement("span"); nm.textContent = def.name;
+          var sz = document.createElement("span"); sz.className = "sz"; sz.textContent = fmt(def.w) + "×" + fmt(def.l) + " 米";
+          b.appendChild(sw); b.appendChild(nm); b.appendChild(sz);
+          b.addEventListener("click", function () { addItem(def); });
+          $("libGrid").appendChild(b);
+        });
+        $("cuAdd").addEventListener("click", function () {
+          var name = ($("cuName").value || "").trim() || "自定义家具";
+          var w = clamp(parseFloat($("cuW").value) || 1, 0.1, 10);
+          var l = clamp(parseFloat($("cuL").value) || 0.6, 0.1, 10);
+          addItem({ name: name, w: w, l: l, color: "#cfc4ae" });
+          $("cuName").value = "";
+          toast("已添加「" + name + "」");
+        });
+
+        /* ---------- 方案保存 / 读取 ---------- */
+        function renderPlans() {
+          var plans = loadPlans();
+          var list = $("planList");
+          list.innerHTML = "";
+          $("plansEmpty").style.display = plans.length ? "none" : "block";
+          plans.forEach(function (p, idx) {
+            var li = document.createElement("li");
+            var info = document.createElement("div"); info.className = "pn";
+            var b = document.createElement("b"); b.textContent = p.name;
+            var s = document.createElement("span");
+            s.textContent = "房间 " + fmt(p.room.w) + "×" + fmt(p.room.l) + " 米 · " + p.items.length + " 件家具 · " + p.savedAt;
+            info.appendChild(b); info.appendChild(s);
+            var load = document.createElement("button");
+            load.type = "button"; load.textContent = "打开";
+            load.addEventListener("click", function () {
+              state.room = { w: p.room.w, l: p.room.l };
+              state.items = JSON.parse(JSON.stringify(p.items));
+              state.selectedId = null;
+              render(); persistCurrent();
+              toast("已打开方案「" + p.name + "」");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+            var del = document.createElement("button");
+            del.type = "button"; del.textContent = "删除"; del.className = "btn-danger";
+            del.addEventListener("click", function () {
+              var arr = loadPlans();
+              arr.splice(idx, 1);
+              savePlans(arr);
+              renderPlans();
+              toast("已删除方案「" + p.name + "」");
+            });
+            li.appendChild(info); li.appendChild(load); li.appendChild(del);
+            list.appendChild(li);
+          });
+        }
+        $("planSave").addEventListener("click", function () {
+          var name = ($("planName").value || "").trim();
+          if (!name) { toast("先给方案起个名字"); $("planName").focus(); return; }
+          var now = new Date();
+          var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+          var plans = loadPlans();
+          plans.unshift({
+            name: name,
+            savedAt: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
+                     " " + pad(now.getHours()) + ":" + pad(now.getMinutes()),
+            room: { w: state.room.w, l: state.room.l },
+            items: JSON.parse(JSON.stringify(state.items))
+          });
+          savePlans(plans);
+          $("planName").value = "";
+          renderPlans();
+          toast("方案「" + name + "」已保存到这台手机");
+        });
+
+        /* ---------- 提示 ---------- */
+        var toastTimer = null;
+        function toast(msg) {
+          var t = $("toast");
+          t.textContent = msg;
+          t.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+        }
+
+        /* ---------- 启动 ---------- */
+        restoreCurrent();
+        render();
+        renderPlans();
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(render, 120);
+        });
+      })();
+    </script>
+  </body>
+</html>
